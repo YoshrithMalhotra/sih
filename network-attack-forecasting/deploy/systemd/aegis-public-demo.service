@@ -1,0 +1,15 @@
+[Unit]
+Description=AEGIS public read-only dashboard
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/sih-2026/network-attack-forecasting
+ExecStart=%h/sih-2026/network-attack-forecasting/.venv/bin/attack-demo --host 127.0.0.1 --port 8800 --no-open --public-demo
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

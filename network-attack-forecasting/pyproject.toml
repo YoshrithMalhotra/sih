@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "network-attack-forecasting"
+version = "0.3.0"
+description = "Temporal world-model baseline for SIH26153"
+requires-python = ">=3.11"
+dependencies = [
+  "dpkt>=1.9.8,<2",
+  "numpy>=2.0,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9",
+  "ruff>=0.12,<1",
+]
+ml = ["torch>=2.12,<2.13"]
+demo = [
+  "fastapi>=0.117,<1",
+  "python-multipart>=0.0.20,<1",
+  "uvicorn>=0.36,<1",
+]
+docs = [
+  "python-pptx>=1.0.2,<2",
+  "reportlab>=5.0.1,<6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[project.scripts]
+attack-forecast = "attack_forecasting.cli:main"
+attack-train = "attack_forecasting.training:main"
+attack-generate-demo = "attack_forecasting.demo_data:main"
+attack-extract = "attack_forecasting.extraction:main"
+attack-train-world = "attack_forecasting.train_world:main"
+attack-forecast-world = "attack_forecasting.forecast_world:main"
+attack-demo = "attack_forecasting.dashboard:launch"
+attack-adapt-cicids = "attack_forecasting.adapt_cicids:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+attack_forecasting = ["web_dist/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

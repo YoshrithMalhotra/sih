@@ -1,0 +1,19 @@
+{
+  "context_steps": 12,
+  "horizon_steps": 5,
+  "hidden_size": 96,
+  "dropout": 0.1,
+  "train_fraction": 0.68,
+  "validation_fraction": 0.1,
+  "batch_size": 64,
+  "epochs": 120,
+  "patience": 15,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "gradient_clip": 1.0,
+  "risk_loss_weight": 1.0,
+  "stage_loss_weight": 0.5,
+  "max_validation_fpr": 0.1,
+  "seed": 26153,
+  "device": "auto"
+}

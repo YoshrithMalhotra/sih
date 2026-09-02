@@ -1,0 +1,518 @@
+{
+  "config": {
+    "context_steps": 12,
+    "horizon_steps": 5,
+    "hidden_size": 96,
+    "dropout": 0.1,
+    "train_fraction": 0.68,
+    "validation_fraction": 0.1,
+    "batch_size": 64,
+    "epochs": 120,
+    "patience": 15,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "risk_loss_weight": 1.0,
+    "stage_loss_weight": 0.5,
+    "max_validation_fpr": 0.1,
+    "seed": 26153,
+    "device": "auto"
+  },
+  "epochs_completed": 24,
+  "best_validation_loss": 1.7244291305541992,
+  "temporal_boundaries": {
+    "train_end": 489,
+    "validation_end": 561,
+    "total": 720
+  },
+  "evaluation": {
+    "risk": {
+      "precision": 0.8,
+      "recall": 0.7058823529411765,
+      "f1": 0.7500000000000001,
+      "false_positive_rate": 0.049586776859504134,
+      "support": 155
+    },
+    "stage_accuracy": 0.9161290322580645,
+    "state_mae": 697933.9429690457,
+    "normalized_state_mae": 0.4751777648925781,
+    "logistic_baseline": {
+      "precision": 0.8333333333333334,
+      "recall": 0.14705882352941177,
+      "f1": 0.25,
+      "false_positive_rate": 0.008264462809917356,
+      "support": 155
+    },
+    "fixed_threshold_risk": {
+      "precision": 0.5666666666666667,
+      "recall": 1.0,
+      "f1": 0.7234042553191489,
+      "false_positive_rate": 0.21487603305785125,
+      "support": 155
+    },
+    "fixed_threshold_logistic_baseline": {
+      "precision": 0.7391304347826086,
+      "recall": 0.5,
+      "f1": 0.5964912280701754,
+      "false_positive_rate": 0.049586776859504134,
+      "support": 155
+    },
+    "evaluated_samples": 155,
+    "risk_temperature": 2.462288826689833,
+    "risk_threshold": 0.6367617845535278,
+    "horizons": [
+      {
+        "horizon": 1,
+        "risk": {
+          "precision": 0.8,
+          "recall": 0.7058823529411765,
+          "f1": 0.7500000000000001,
+          "false_positive_rate": 0.049586776859504134,
+          "support": 155
+        },
+        "logistic_baseline": {
+          "precision": 0.8333333333333334,
+          "recall": 0.14705882352941177,
+          "f1": 0.25,
+          "false_positive_rate": 0.008264462809917356,
+          "support": 155
+        },
+        "fixed_threshold_risk": {
+          "precision": 0.5666666666666667,
+          "recall": 1.0,
+          "f1": 0.7234042553191489,
+          "false_positive_rate": 0.21487603305785125,
+          "support": 155
+        },
+        "fixed_threshold_logistic_baseline": {
+          "precision": 0.7391304347826086,
+          "recall": 0.5,
+          "f1": 0.5964912280701754,
+          "false_positive_rate": 0.049586776859504134,
+          "support": 155
+        },
+        "stage_accuracy": 0.9161290322580645,
+        "state_mae": 697933.9429690457,
+        "normalized_state_mae": 0.4751777648925781,
+        "state_mae_by_feature": {
+          "flow_count": 392.9142501425589,
+          "unique_src_ips": 0.016609255056946184,
+          "unique_dst_ips": 0.010300904287193883,
+          "unique_dst_ports": 109.62513304151629,
+          "syn_ratio": 0.004334804170632016,
+          "ack_ratio": 0.012106063870664983,
+          "fin_ratio": 0.0005564926181154173,
+          "rst_ratio": 0.006240123917763844,
+          "psh_ratio": 0.027768888272125203,
+          "urg_ratio": 0.0036299223387591733,
+          "bytes_total": 2051034.7993626944,
+          "packets_total": 2821.8616503462804,
+          "mean_flow_duration_ms": 3553.5797504115985,
+          "mean_iat_ms": 359.4231859664612,
+          "iat_variance_ms2": 16772414.923486767,
+          "max_iat_ms": 6434.23428279108,
+          "bidirectional_ratio": 0.03614010662441292,
+          "ttl_variance": 0.026437664224255468,
+          "mean_tcp_window": 6698.135911824447,
+          "fragment_ratio": 0.0361752346398369,
+          "mean_payload_bytes": 83.58728286571784,
+          "payload_std_bytes": 147.897832403993,
+          "payload_p95_bytes": 164.70602541413228,
+          "retransmission_rate": 0.03597672253606781,
+          "scan_score": 0.2666697605963472,
+          "sequential_scan_score": 0.05625379380699329,
+          "random_scan_score": 0.23280982201926897
+        },
+        "brier_score": 0.14477709279943163,
+        "risk_threshold": 0.6367617845535278,
+        "logistic_baseline_threshold": 0.8516872015381227
+      },
+      {
+        "horizon": 2,
+        "risk": {
+          "precision": 0.7741935483870968,
+          "recall": 0.7272727272727273,
+          "f1": 0.7500000000000001,
+          "false_positive_rate": 0.05737704918032787,
+          "support": 155
+        },
+        "logistic_baseline": {
+          "precision": 0.8571428571428571,
+          "recall": 0.18181818181818182,
+          "f1": 0.30000000000000004,
+          "false_positive_rate": 0.00819672131147541,
+          "support": 155
+        },
+        "fixed_threshold_risk": {
+          "precision": 0.5689655172413793,
+          "recall": 1.0,
+          "f1": 0.7252747252747253,
+          "false_positive_rate": 0.20491803278688525,
+          "support": 155
+        },
+        "fixed_threshold_logistic_baseline": {
+          "precision": 0.75,
+          "recall": 0.5454545454545454,
+          "f1": 0.631578947368421,
+          "false_positive_rate": 0.04918032786885246,
+          "support": 155
+        },
+        "stage_accuracy": 0.896774193548387,
+        "state_mae": 737345.424553592,
+        "normalized_state_mae": 0.46114233136177063,
+        "state_mae_by_feature": {
+          "flow_count": 337.61103471134544,
+          "unique_src_ips": 0.033112974141175394,
+          "unique_dst_ips": 0.022929161256290242,
+          "unique_dst_ports": 88.05516523834267,
+          "syn_ratio": 0.0043561469321254966,
+          "ack_ratio": 0.012420252635084235,
+          "fin_ratio": 0.0005555082418169688,
+          "rst_ratio": 0.00608802027847375,
+          "psh_ratio": 0.023163420037621955,
+          "urg_ratio": 0.0037600209555702846,
+          "bytes_total": 3004930.2240153705,
+          "packets_total": 2532.103748099084,
+          "mean_flow_duration_ms": 3375.075381758059,
+          "mean_iat_ms": 322.63222631208987,
+          "iat_variance_ms2": 16882972.528991904,
+          "max_iat_ms": 6889.265797406818,
+          "bidirectional_ratio": 0.06838652918175343,
+          "ttl_variance": 0.04633152236140543,
+          "mean_tcp_window": 6485.054893716385,
+          "fragment_ratio": 0.06701890625540287,
+          "mean_payload_bytes": 79.8734806960917,
+          "payload_std_bytes": 155.85397597076485,
+          "payload_p95_bytes": 157.3140992490265,
+          "retransmission_rate": 0.07268923599152796,
+          "scan_score": 0.24521848831549242,
+          "sequential_scan_score": 0.05590153199014646,
+          "random_scan_score": 0.20820484806288833
+        },
+        "brier_score": 0.1384147285629951,
+        "risk_threshold": 0.6367617845535278,
+        "logistic_baseline_threshold": 0.8186012313403261
+      },
+      {
+        "horizon": 3,
+        "risk": {
+          "precision": 0.6764705882352942,
+          "recall": 0.71875,
+          "f1": 0.696969696969697,
+          "false_positive_rate": 0.08943089430894309,
+          "support": 155
+        },
+        "logistic_baseline": {
+          "precision": 0.8571428571428571,
+          "recall": 0.1875,
+          "f1": 0.30769230769230765,
+          "false_positive_rate": 0.008130081300813009,
+          "support": 155
+        },
+        "fixed_threshold_risk": {
+          "precision": 0.543859649122807,
+          "recall": 0.96875,
+          "f1": 0.6966292134831461,
+          "false_positive_rate": 0.21138211382113822,
+          "support": 155
+        },
+        "fixed_threshold_logistic_baseline": {
+          "precision": 0.7083333333333334,
+          "recall": 0.53125,
+          "f1": 0.6071428571428571,
+          "false_positive_rate": 0.056910569105691054,
+          "support": 155
+        },
+        "stage_accuracy": 0.8774193548387097,
+        "state_mae": 769569.4138858812,
+        "normalized_state_mae": 0.4719089865684509,
+        "state_mae_by_feature": {
+          "flow_count": 332.38782428439055,
+          "unique_src_ips": 0.04619203854189247,
+          "unique_dst_ips": 0.03672242392928822,
+          "unique_dst_ports": 94.46286084884616,
+          "syn_ratio": 0.004204878449829581,
+          "ack_ratio": 0.01200233960977065,
+          "fin_ratio": 0.0005618290376609595,
+          "rst_ratio": 0.006051315632453783,
+          "psh_ratio": 0.024297680294346164,
+          "urg_ratio": 0.003746844332304484,
+          "bytes_total": 3816660.4640289075,
+          "packets_total": 2865.5412154969194,
+          "mean_flow_duration_ms": 3760.6403397372655,
+          "mean_iat_ms": 315.92531080106994,
+          "iat_variance_ms2": 16941131.650813956,
+          "max_iat_ms": 6479.711318345074,
+          "bidirectional_ratio": 0.09188244272504122,
+          "ttl_variance": 0.05983344640943312,
+          "mean_tcp_window": 6316.3658265158365,
+          "fragment_ratio": 0.09281012483181492,
+          "mean_payload_bytes": 85.62833378725468,
+          "payload_std_bytes": 166.48616051749147,
+          "payload_p95_bytes": 163.9412494511812,
+          "retransmission_rate": 0.10471950872170348,
+          "scan_score": 0.2375987950145863,
+          "sequential_scan_score": 0.05439070866687476,
+          "random_scan_score": 0.19462176590911193
+        },
+        "brier_score": 0.1391559401478307,
+        "risk_threshold": 0.6367617845535278,
+        "logistic_baseline_threshold": 0.8183281987827423
+      },
+      {
+        "horizon": 4,
+        "risk": {
+          "precision": 0.6111111111111112,
+          "recall": 0.7096774193548387,
+          "f1": 0.6567164179104478,
+          "false_positive_rate": 0.11290322580645161,
+          "support": 155
+        },
+        "logistic_baseline": {
+          "precision": 0.875,
+          "recall": 0.22580645161290322,
+          "f1": 0.358974358974359,
+          "false_positive_rate": 0.008064516129032258,
+          "support": 155
+        },
+        "fixed_threshold_risk": {
+          "precision": 0.5178571428571429,
+          "recall": 0.9354838709677419,
+          "f1": 0.6666666666666666,
+          "false_positive_rate": 0.21774193548387097,
+          "support": 155
+        },
+        "fixed_threshold_logistic_baseline": {
+          "precision": 0.6363636363636364,
+          "recall": 0.45161290322580644,
+          "f1": 0.5283018867924528,
+          "false_positive_rate": 0.06451612903225806,
+          "support": 155
+        },
+        "stage_accuracy": 0.8580645161290322,
+        "state_mae": 829002.9942296976,
+        "normalized_state_mae": 0.49951136112213135,
+        "state_mae_by_feature": {
+          "flow_count": 366.2127997041951,
+          "unique_src_ips": 0.05773802915141454,
+          "unique_dst_ips": 0.05104938047442147,
+          "unique_dst_ports": 109.39713646262331,
+          "syn_ratio": 0.004234355256822201,
+          "ack_ratio": 0.012341554218362555,
+          "fin_ratio": 0.0005669153072033597,
+          "rst_ratio": 0.0061239846341395714,
+          "psh_ratio": 0.025148555540421332,
+          "urg_ratio": 0.0037455775384507965,
+          "bytes_total": 4398901.234071416,
+          "packets_total": 3464.6723519424227,
+          "mean_flow_duration_ms": 3992.6005933996694,
+          "mean_iat_ms": 356.2359425584145,
+          "iat_variance_ms2": 17960896.797472768,
+          "max_iat_ms": 7869.574213473831,
+          "bidirectional_ratio": 0.10804958553804506,
+          "ttl_variance": 0.07489894341316915,
+          "mean_tcp_window": 6697.813274554649,
+          "fragment_ratio": 0.12054929696023464,
+          "mean_payload_bytes": 85.09828943682453,
+          "payload_std_bytes": 177.27890550072937,
+          "payload_p95_bytes": 162.8338256062599,
+          "retransmission_rate": 0.13145727482774566,
+          "scan_score": 0.23261714146749643,
+          "sequential_scan_score": 0.054903224114308036,
+          "random_scan_score": 0.21190118676718378
+        },
+        "brier_score": 0.14263542749671684,
+        "risk_threshold": 0.6367617845535278,
+        "logistic_baseline_threshold": 0.7966893434142562
+      },
+      {
+        "horizon": 5,
+        "risk": {
+          "precision": 0.5405405405405406,
+          "recall": 0.6666666666666666,
+          "f1": 0.5970149253731343,
+          "false_positive_rate": 0.136,
+          "support": 155
+        },
+        "logistic_baseline": {
+          "precision": 0.6666666666666666,
+          "recall": 0.2,
+          "f1": 0.30769230769230765,
+          "false_positive_rate": 0.024,
+          "support": 155
+        },
+        "fixed_threshold_risk": {
+          "precision": 0.5,
+          "recall": 0.9333333333333333,
+          "f1": 0.6511627906976745,
+          "false_positive_rate": 0.224,
+          "support": 155
+        },
+        "fixed_threshold_logistic_baseline": {
+          "precision": 0.6363636363636364,
+          "recall": 0.4666666666666667,
+          "f1": 0.5384615384615385,
+          "false_positive_rate": 0.064,
+          "support": 155
+        },
+        "stage_accuracy": 0.8387096774193549,
+        "state_mae": 870705.0378838001,
+        "normalized_state_mae": 0.5160847902297974,
+        "state_mae_by_feature": {
+          "flow_count": 342.4574902291918,
+          "unique_src_ips": 0.06883598827110546,
+          "unique_dst_ips": 0.06519315296843278,
+          "unique_dst_ports": 99.94007797056221,
+          "syn_ratio": 0.0044390159033092826,
+          "ack_ratio": 0.012077283922239133,
+          "fin_ratio": 0.000615464256549895,
+          "rst_ratio": 0.0063672209976140355,
+          "psh_ratio": 0.022689522360475934,
+          "urg_ratio": 0.004067842662833533,
+          "bytes_total": 5064938.538351888,
+          "packets_total": 3946.9576786295383,
+          "mean_flow_duration_ms": 3926.601988354984,
+          "mean_iat_ms": 366.0265067492175,
+          "iat_variance_ms2": 18418204.437445067,
+          "max_iat_ms": 9737.947803327903,
+          "bidirectional_ratio": 0.12034571878612041,
+          "ttl_variance": 0.09306374582792482,
+          "mean_tcp_window": 7039.090538406569,
+          "fragment_ratio": 0.1532990082257217,
+          "mean_payload_bytes": 85.49199387462953,
+          "payload_std_bytes": 181.98980058417348,
+          "payload_p95_bytes": 165.29960707356514,
+          "retransmission_rate": 0.1530707919068875,
+          "scan_score": 0.2500850926303509,
+          "sequential_scan_score": 0.056777190469236634,
+          "random_scan_score": 0.232653416693188
+        },
+        "brier_score": 0.14617467275351562,
+        "risk_threshold": 0.6367617845535278,
+        "logistic_baseline_threshold": 0.7651111140967981
+      }
+    ]
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 2.2341203487952717,
+      "validation_loss": 2.544553279876709
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.9387512030611582,
+      "validation_loss": 2.423694372177124
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.5885923682509215,
+      "validation_loss": 2.2280020713806152
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.22638238320643,
+      "validation_loss": 1.9763007164001465
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.9375178234269704,
+      "validation_loss": 1.8964407444000244
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.6867519394035824,
+      "validation_loss": 2.05416202545166
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.4795006712697777,
+      "validation_loss": 1.9388575553894043
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.32651873622837835,
+      "validation_loss": 2.6038737297058105
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.2275338511890387,
+      "validation_loss": 1.7244291305541992
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.14999400315526676,
+      "validation_loss": 2.856386423110962
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.06900941441918529,
+      "validation_loss": 3.07391095161438
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.00857064033411522,
+      "validation_loss": 3.114835739135742
+    },
+    {
+      "epoch": 13,
+      "train_loss": -0.06939336430698823,
+      "validation_loss": 3.4713544845581055
+    },
+    {
+      "epoch": 14,
+      "train_loss": -0.12530386737738805,
+      "validation_loss": 3.912428379058838
+    },
+    {
+      "epoch": 15,
+      "train_loss": -0.11928782289174344,
+      "validation_loss": 4.2175726890563965
+    },
+    {
+      "epoch": 16,
+      "train_loss": -0.2369132231582295,
+      "validation_loss": 5.098785400390625
+    },
+    {
+      "epoch": 17,
+      "train_loss": -0.3000377996275339,
+      "validation_loss": 4.983757972717285
+    },
+    {
+      "epoch": 18,
+      "train_loss": -0.3837441599142224,
+      "validation_loss": 5.513402938842773
+    },
+    {
+      "epoch": 19,
+      "train_loss": -0.43037920774415483,
+      "validation_loss": 5.750331878662109
+    },
+    {
+      "epoch": 20,
+      "train_loss": -0.4849394197569841,
+      "validation_loss": 5.717593193054199
+    },
+    {
+      "epoch": 21,
+      "train_loss": -0.5357168509012549,
+      "validation_loss": 5.870448112487793
+    },
+    {
+      "epoch": 22,
+      "train_loss": -0.547403894286075,
+      "validation_loss": 6.146768093109131
+    },
+    {
+      "epoch": 23,
+      "train_loss": -0.6029347315210116,
+      "validation_loss": 6.042912483215332
+    },
+    {
+      "epoch": 24,
+      "train_loss": -0.6420960575027144,
+      "validation_loss": 6.234625339508057
+    }
+  ]
+}

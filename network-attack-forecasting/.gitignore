@@ -1,0 +1,14 @@
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+artifacts/
+data/*
+!data/cse-cic-ids2018/
+data/cse-cic-ids2018/*
+!data/cse-cic-ids2018/Thursday-01-03-2018.windows.csv
+web/node_modules/
+web/*.tsbuildinfo
+coverage.xml
+.coverage
+htmlcov/

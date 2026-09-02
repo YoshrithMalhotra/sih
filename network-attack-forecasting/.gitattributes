@@ -1,0 +1,4 @@
+*.pdf binary
+*.pptx binary
+*.pt binary
+src/attack_forecasting/web_dist/** -whitespace

@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+__pycache__/
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+.env
+.env.*
+!.env.example
+.secrets/
+*.pem

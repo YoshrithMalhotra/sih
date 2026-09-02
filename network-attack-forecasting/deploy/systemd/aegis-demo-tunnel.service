@@ -1,0 +1,16 @@
+[Unit]
+Description=Cloudflare Tunnel for AEGIS public dashboard
+Wants=network-online.target
+After=network-online.target aegis-public-demo.service
+Requires=aegis-public-demo.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/cloudflared tunnel --config %h/.cloudflared/aegis-demo.yml run aegis-demo
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

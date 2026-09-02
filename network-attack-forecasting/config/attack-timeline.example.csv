@@ -1,0 +1,6 @@
+start,end,attack_stage,attack_family
+2026-01-01T10:00:00+00:00,2026-01-01T10:10:00+00:00,Reconnaissance,example-campaign
+2026-01-01T10:10:00+00:00,2026-01-01T10:15:00+00:00,Initial Access,example-campaign
+2026-01-01T10:15:00+00:00,2026-01-01T10:25:00+00:00,Lateral Movement,example-campaign
+2026-01-01T10:25:00+00:00,2026-01-01T10:40:00+00:00,Command & Control,example-campaign
+2026-01-01T10:40:00+00:00,2026-01-01T10:45:00+00:00,Exfiltration,example-campaign

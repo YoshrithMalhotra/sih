@@ -1,0 +1,12 @@
+{
+  "BENIGN": null,
+  "PortScan": "Reconnaissance",
+  "FTP-Patator": "Initial Access",
+  "SSH-Patator": "Initial Access",
+  "Web Attack - Brute Force": "Initial Access",
+  "Web Attack - Sql Injection": "Initial Access",
+  "Web Attack - XSS": "Initial Access",
+  "Bot": "Command & Control",
+  "Infiltration": "Lateral Movement",
+  "Infilteration": "Lateral Movement"
+}
