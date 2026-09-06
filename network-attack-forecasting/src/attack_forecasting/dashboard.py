@@ -16,10 +16,13 @@ from starlette.concurrency import run_in_threadpool
 from .analysis_service import InputFormat, analyse_file
 from .dashboard_data import (
     DEFAULT_ARTIFACT,
-    build_analysis_payload,
     build_demo_payload,
+    build_live_payload,
+    build_session_payload,
     list_demo_scenarios,
+    session_bounds,
 )
+from .replay_sessions import SESSIONS
 
 MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 ALLOWED_SUFFIXES = {".csv", ".pcap", ".pcapng", ".cap"}
@@ -90,6 +93,22 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.get("/api/live/{scenario}")
+    async def live(scenario: str, steps: int = 5, cursor: int | None = None) -> dict[str, object]:
+        """One monitoring tick: the bundled replay advanced to `cursor`.
+
+        The interface polls this on a timer to stream the replay forward. Omit
+        the cursor to get the scenario's own starting window back, which is what
+        the monitor uses to learn where the timeline begins.
+        """
+        if not 1 <= steps <= 20:
+            raise HTTPException(status_code=400, detail="Forecast horizon must be 1-20 steps.")
+        try:
+            payload = await run_in_threadpool(build_live_payload, scenario, steps, cursor)
+            return _with_delivery_mode(payload, public_demo=public_demo)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     if not public_demo:
 
         @app.post("/api/analyse")
@@ -138,17 +157,60 @@ def create_app(
                         steps=steps,
                         top_flows=top_flows,
                     )
-                    payload = build_analysis_payload(
-                        result,
-                        artifact_directory=DEFAULT_ARTIFACT,
+                    # Extraction is the expensive half and it has just run, so
+                    # the parsed state sequence is kept for playback. The upload
+                    # itself still leaves with the temporary directory below.
+                    session = SESSIONS.register(
+                        sequence=result.sequence,
+                        input_format=result.input_format,
                         source_name=file.filename or source.name,
+                        window_seconds=window_seconds,
+                        steps=steps,
+                        flagged_flows=result.flagged_flows,
                     )
+                    payload = await run_in_threadpool(build_session_payload, session.token, steps, None)
                     return _with_delivery_mode(payload, public_demo=False)
                 except (ValueError, OSError, KeyError) as exc:
                     raise HTTPException(
                         status_code=400,
                         detail=f"Analysis could not complete: {exc}",
                     ) from exc
+
+        @app.get("/api/session/{token}/live")
+        async def session_live(
+            token: str, steps: int | None = None, cursor: int | None = None
+        ) -> dict[str, object]:
+            """One monitoring tick over an uploaded capture.
+
+            The same contract as /api/live/{scenario}; the operator's own file is
+            simply the timeline being stepped through.
+            """
+            if steps is not None and not 1 <= steps <= 20:
+                raise HTTPException(status_code=400, detail="Forecast horizon must be 1-20 steps.")
+            try:
+                payload = await run_in_threadpool(build_session_payload, token, steps, cursor)
+                return _with_delivery_mode(payload, public_demo=False)
+            except ValueError as exc:
+                # A session that has been evicted is gone for good, so this is a
+                # 404 the interface can tell the operator to recover from.
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+        @app.get("/api/session/{token}")
+        async def session_info(token: str) -> dict[str, object]:
+            session = SESSIONS.get(token)
+            if session is None:
+                raise HTTPException(status_code=404, detail="Replay session not found.")
+            first, last = session_bounds(session)
+            return {
+                "token": session.token,
+                "source_name": session.source_name,
+                "input_format": session.input_format,
+                "window_seconds": session.window_seconds,
+                "steps": session.steps,
+                "start_cursor": first,
+                "max_cursor": last,
+                "windows": len(session.sequence.states),
+            }
 
     web_root = Path(static_directory) if static_directory else PACKAGE_WEB_ROOT
     assets = web_root / "assets"

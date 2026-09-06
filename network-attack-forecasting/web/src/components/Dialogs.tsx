@@ -97,7 +97,7 @@ export function UploadDialog({ open, onOpenChange, onComplete }: UploadDialogPro
             <div><span className="eyebrow">Local inference pipeline</span><Dialog.Title>Analyse network traffic</Dialog.Title></div>
             <Dialog.Close className="icon-button" aria-label="Close upload dialog"><X size={18} /></Dialog.Close>
           </div>
-          <Dialog.Description id="upload-description">Drop raw traffic or state windows. The file is processed in a temporary local directory and removed after inference.</Dialog.Description>
+          <Dialog.Description id="upload-description">Drop raw traffic or state windows. The file is processed in a temporary local directory and removed after inference; the extracted state windows stay in this server's memory so you can replay the capture window by window.</Dialog.Description>
           <form onSubmit={submit}>
             <div
               className={dragging ? 'drop-zone dragging' : file ? 'drop-zone has-file' : 'drop-zone'}
@@ -119,13 +119,13 @@ export function UploadDialog({ open, onOpenChange, onComplete }: UploadDialogPro
               <label className="range-field"><span>Forecast horizon <b>{steps} steps</b></span><input type="range" min="1" max="20" value={steps} onChange={(event) => setSteps(event.target.valueAsNumber)} /></label>
               <label className="range-field"><span>Flow evidence <b>Top {topFlows}</b></span><input type="range" min="5" max="100" step="5" value={topFlows} onChange={(event) => setTopFlows(event.target.valueAsNumber)} /></label>
             </div>
-            <div className="privacy-line"><LockKeyhole size={14} /><span><b>Offline by design.</b> No API keys, external databases, telemetry, or network calls are used during analysis.</span></div>
+            <div className="privacy-line"><LockKeyhole size={14} /><span><b>Offline by design.</b> No API keys, external databases, telemetry, or network calls are used during analysis. Replay state is held in memory only and does not survive a restart.</span></div>
             {!windowValid && <div className="form-error"><CircleAlert size={15} />Window size must be between 1 and 3600 seconds.</div>}
             {fileError && <div className="form-error"><CircleAlert size={15} />{fileError}</div>}
             {mutation.isError && <div className="form-error"><CircleAlert size={15} />{mutation.error.message}</div>}
             <div className="dialog-actions">
               <Dialog.Close className="button secondary" type="button">Cancel</Dialog.Close>
-              <button className="button primary wide" type="submit" disabled={!file || !windowValid || mutation.isPending}>{mutation.isPending ? <><LoaderCircle className="spin" size={16} /> Running world-model rollout…</> : <><Activity size={16} /> Run offline forecast</>}</button>
+              <button className="button primary wide" type="submit" disabled={!file || !windowValid || mutation.isPending}>{mutation.isPending ? <><LoaderCircle className="spin" size={16} /> Running world-model rollout…</> : <><Activity size={16} /> Analyse and load for replay</>}</button>
             </div>
           </form>
         </Dialog.Content>

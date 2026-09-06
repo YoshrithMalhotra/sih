@@ -29,11 +29,11 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { formatBytes, formatCount } from '../format'
 import type { AnalysisPayload, FlaggedFlow, LatestFeature } from '../types'
 import { BenchmarkChart, HorizonChart, TrafficChart } from './AnalysisCharts'
 
 const percent = new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 1 })
-const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
 
 const attackStages: Array<{ name: string; label: string; icon: LucideIcon; simple: string }> = [
   { name: 'Reconnaissance', label: 'Find a way in', icon: Radar, simple: 'The attacker maps hosts, services, and open ports.' },
@@ -96,6 +96,11 @@ function Explainability({ data }: { data: AnalysisPayload }) {
   const selectedIndex = Math.min(selected, Math.max(0, data.forecast.length - 1))
   const step = data.forecast[selectedIndex] ?? data.forecast[0]!
   const maximum = Math.max(...step.drivers.map((driver) => Math.abs(driver.attribution)), 0.001)
+  // The analyst panel only ever named the argmax stage, and the attack path
+  // above it shows the strongest value across the whole horizon. Neither says
+  // how close the runners-up were for the step actually being explained, so
+  // the readout carries the distribution the label was picked from.
+  const stageMix = Object.entries(step.stage_probabilities).sort((left, right) => right[1] - left[1])
   return (
     <motion.section id="explain" className="explain-grid" {...reveal}>
       <div className="panel driver-panel">
@@ -123,9 +128,21 @@ function Explainability({ data }: { data: AnalysisPayload }) {
         <h3>Interpret the signal</h3>
         <p>For forecast window <b>T+{step.step}</b>, AEGIS expects <strong>{percent.format(step.infiltration_probability)} infiltration risk</strong> and labels the likely phase as <strong>{step.predicted_stage}</strong>.</p>
         <p>The bars show which recent traffic patterns pushed that risk up or down. They connect a prediction back to observable behaviour instead of giving a black-box score.</p>
+        {stageMix.length > 0 && (
+          <div className="stage-mix">
+            <span className="eyebrow">Stage mix at T+{step.step}</span>
+            {stageMix.map(([name, probability]) => (
+              <div className={name === step.predicted_stage ? 'stage-mix-row lead' : 'stage-mix-row'} key={name}>
+                <b>{name}</b>
+                <i><span style={{ width: `${Math.max(1.5, probability * 100)}%` }} /></i>
+                <code>{percent.format(probability)}</code>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="explain-callout">
           <TerminalSquare size={16} />
-          <div><span>Briefing line</span><q>“The model forecasts the next network state, then shows the traffic signals that shaped that forecast.”</q></div>
+          <div><span>Briefing line</span><q>The model forecasts the next network state, then shows the traffic signals that shaped that forecast.</q></div>
         </div>
         <div className="truth-tag"><Fingerprint size={14} /> Explanation method is signed gradient × input, not SHAP.</div>
       </aside>
@@ -145,10 +162,10 @@ function TrafficTelemetry({ data }: { data: AnalysisPayload }) {
       <aside className="panel state-panel">
         <span className="eyebrow"><CircleDot size={12} /> Latest state vector</span>
         <h3>What the model just saw</h3>
-        <StateStat label="Flows" value={compact.format(latest.flow_count)} icon={Network} />
-        <StateStat label="Packets" value={compact.format(latest.packets_total)} icon={PackageSearch} />
-        <StateStat label="Bytes" value={compact.format(latest.bytes_total)} icon={ArrowDownToLine} />
-        <StateStat label="Ports reached" value={compact.format(latest.unique_dst_ports)} icon={ScanSearch} />
+        <StateStat label="Flows" value={formatCount(latest.flow_count)} icon={Network} />
+        <StateStat label="Packets" value={formatCount(latest.packets_total)} icon={PackageSearch} />
+        <StateStat label="Bytes" value={formatBytes(latest.bytes_total)} icon={ArrowDownToLine} />
+        <StateStat label="Ports reached" value={formatCount(latest.unique_dst_ports)} icon={ScanSearch} />
         <div className="state-stage"><span>Reviewed label</span><strong>{latest.actual_stage}</strong></div>
       </aside>
     </motion.section>
@@ -186,7 +203,7 @@ function FlowEvidence({ data }: { data: AnalysisPayload }) {
             <thead><tr><th>Source</th><th>Destination</th><th>Protocol</th><th>Volume</th><th>Why it surfaced</th><th>Score</th></tr></thead>
             <tbody>{filtered.map((flow) => (
               <tr key={`${flow.src_ip}-${flow.dst_ip}-${flow.src_port}-${flow.dst_port}`}>
-                <td><code>{flow.src_ip}:{flow.src_port}</code></td><td><code>{flow.dst_ip}:{flow.dst_port}</code></td><td><span className="protocol-chip">{flow.protocol}</span></td><td>{compact.format(flow.packets)} pkts · {compact.format(flow.bytes)}B</td><td>{flow.reasons.join(' · ')}</td><td><div className="score-cell"><i style={{ width: `${flow.suspicion_score * 100}%` }} /><b>{percent.format(flow.suspicion_score)}</b></div></td>
+                <td><code>{flow.src_ip}:{flow.src_port}</code></td><td><code>{flow.dst_ip}:{flow.dst_port}</code></td><td><span className="protocol-chip">{flow.protocol}</span></td><td>{formatCount(flow.packets)} pkts · {formatBytes(flow.bytes)}</td><td>{flow.reasons.join(' · ')}</td><td><div className="score-cell"><i style={{ width: `${flow.suspicion_score * 100}%` }} /><b>{percent.format(flow.suspicion_score)}</b></div></td>
               </tr>
             ))}</tbody>
           </table>
@@ -326,8 +343,9 @@ function Requirement({ label, detail }: { label: string; detail: string }) {
 
 function formatFeature(feature: LatestFeature): string {
   if (feature.unit === '%') return percent.format(feature.value)
-  if (feature.unit === 'bytes' || feature.unit === 'packets' || feature.unit === 'flows') return compact.format(feature.value)
-  return feature.value >= 1000 ? compact.format(feature.value) : feature.value.toFixed(feature.value < 10 ? 2 : 0)
+  if (feature.unit === 'bytes') return formatBytes(feature.value)
+  if (feature.unit === 'packets' || feature.unit === 'flows') return formatCount(feature.value)
+  return feature.value >= 1000 ? formatCount(feature.value) : feature.value.toFixed(feature.value < 10 ? 2 : 0)
 }
 
 function shortEndpoint(endpoint: string): string {

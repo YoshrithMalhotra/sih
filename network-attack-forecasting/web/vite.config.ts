@@ -13,7 +13,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api': 'http://127.0.0.1:8765',
+      // attack-demo serves the API on 8799; the proxy pointed at a port
+      // nothing has ever listened on, so `npm run dev` failed every request.
+      '/api': 'http://127.0.0.1:8799',
     },
   },
 })

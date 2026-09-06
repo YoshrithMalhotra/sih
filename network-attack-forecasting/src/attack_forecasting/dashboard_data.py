@@ -7,10 +7,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+import torch
+
 from .analysis_service import AnalysisResult
 from .features import FEATURE_NAMES
 from .io import load_state_csv
 from .neural import NeuralWorldModel
+from .replay_sessions import SESSIONS, ReplaySession
 from .state import StateSequence
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +22,11 @@ DEFAULT_ARTIFACT = PROJECT_ROOT / "models" / "cicids2018-march01-candidate"
 DEFAULT_REPLAY = (
     PROJECT_ROOT / "data" / "cse-cic-ids2018" / "Thursday-01-03-2018.windows.csv"
 )
+
+# How many observed windows travel with a payload. The live monitor draws this
+# history to the left of the forecast, so it has to be long enough to show a
+# trend rather than only the current reading.
+OBSERVED_WINDOW = 48
 
 
 @dataclass(frozen=True)
@@ -94,17 +103,132 @@ def list_demo_scenarios() -> list[dict[str, object]]:
     ]
 
 
-@lru_cache(maxsize=12)
-def build_demo_payload(scenario: str = "lead-in", steps: int = 5) -> dict[str, object]:
+@lru_cache(maxsize=2)
+def _replay_source() -> StateSequence:
+    """The bundled replay CSV, parsed once and shared by every request.
+
+    Live monitoring re-reads the same file on every tick, so parsing it per
+    request would dominate the response time of an endpoint the interface polls
+    on a timer.
+    """
+    return load_state_csv(DEFAULT_REPLAY)
+
+
+@lru_cache(maxsize=4)
+def _load_model(artifact_directory: str) -> NeuralWorldModel:
+    return NeuralWorldModel.load(artifact_directory)
+
+
+def replay_bounds(scenario: str) -> tuple[int, int]:
+    """The scenario's own cursor and the last window the replay file holds."""
     if scenario not in DEMO_SCENARIOS:
         raise ValueError(f"unknown replay scenario {scenario!r}")
+    return int(DEMO_SCENARIOS[scenario]["end_index"]), len(_replay_source().states) - 1
+
+
+def build_demo_payload(scenario: str = "lead-in", steps: int = 5) -> dict[str, object]:
+    """A scenario's opening frame.
+
+    This is the live payload at the scenario's own starting window, cursor block
+    included, so the interface can scrub the timeline from first paint instead of
+    having to play a tick to discover where its ends are.
+    """
+    return build_live_payload(scenario, steps, None)
+
+
+@lru_cache(maxsize=192)
+def build_live_payload(
+    scenario: str = "lead-in", steps: int = 5, cursor: int | None = None
+) -> dict[str, object]:
+    """One tick of live monitoring: the replay advanced to `cursor`.
+
+    Every tick is a full inference pass over the real traffic up to that window,
+    so the observed line and the forecast the interface draws beside it come
+    from the same model call rather than from a client-side extrapolation.
+    """
+    start_index, last_index = replay_bounds(scenario)
+    position = start_index if cursor is None else max(start_index, min(int(cursor), last_index))
+    payload = _build_replay_payload(scenario, steps, position)
+    return {
+        **payload,
+        "live": {
+            "source_id": scenario,
+            "cursor": position,
+            "start_cursor": start_index,
+            "max_cursor": last_index,
+            "at_end": position >= last_index,
+        },
+    }
+
+
+def session_bounds(session: ReplaySession) -> tuple[int, int]:
+    """First and last window of an upload that the model can actually forecast from."""
+    model = _load_model(str(DEFAULT_ARTIFACT))
+    # A rollout needs a full context window behind it, so the earliest playable
+    # position is the window where that context first exists.
+    first = max(model.config.context_steps - 1, 1)
+    return first, len(session.sequence.states) - 1
+
+
+def build_session_payload(
+    token: str, steps: int | None = None, cursor: int | None = None
+) -> dict[str, object]:
+    """One monitoring tick over an uploaded capture.
+
+    Same inference path as the bundled replay - the operator's own file simply
+    becomes the timeline. Landing with no cursor gives the whole-capture result
+    the upload has always returned, so playback is something you step back into
+    rather than something that replaces the analysis.
+    """
+    session = SESSIONS.get(token)
+    if session is None:
+        raise ValueError(
+            "this replay session is no longer available; re-upload the capture to play it again"
+        )
+    horizon = session.steps if steps is None else steps
+    if not 1 <= horizon <= 20:
+        raise ValueError("forecast steps must be between 1 and 20")
+    first, last = session_bounds(session)
+    position = last if cursor is None else max(first, min(int(cursor), last))
+    model = _load_model(str(DEFAULT_ARTIFACT))
+    sequence = StateSequence(session.sequence.states[: position + 1])
+    forecast = model.forecast(
+        sequence.matrix[-model.config.context_steps :],
+        initial_timestamp=sequence.states[-1].timestamp,
+        steps=horizon,
+    )
+    # The flagged flows were ranked against the attributions of the forecast made
+    # from the final window. They describe that cursor and no other, so playing
+    # backwards reports no flow evidence instead of reusing them out of context.
+    flagged = session.final_flagged_flows if position == last else ()
+    result = AnalysisResult(session.input_format, sequence, forecast, flagged)
+    payload = build_analysis_payload(
+        result,
+        artifact_directory=DEFAULT_ARTIFACT,
+        source_name=session.source_name,
+        source_kind="uploaded",
+    )
+    return {
+        **payload,
+        "live": {
+            "source_id": token,
+            "cursor": position,
+            "start_cursor": first,
+            "max_cursor": last,
+            "at_end": position >= last,
+        },
+    }
+
+
+def _build_replay_payload(scenario: str, steps: int, end_index: int) -> dict[str, object]:
     if not 1 <= steps <= 20:
         raise ValueError("forecast steps must be between 1 and 20")
     configuration = DEMO_SCENARIOS[scenario]
-    complete = load_state_csv(DEFAULT_REPLAY)
-    end_index = int(configuration["end_index"])
+    complete = _replay_source()
+    if not 1 <= end_index < len(complete.states):
+        raise ValueError("replay cursor is outside the bundled traffic timeline")
     sequence = StateSequence(complete.states[: end_index + 1])
-    model = NeuralWorldModel.load(DEFAULT_ARTIFACT)
+    model = _load_model(str(DEFAULT_ARTIFACT))
     context = sequence.matrix[-model.config.context_steps :]
     forecast = model.forecast(
         context,
@@ -125,6 +249,37 @@ def build_demo_payload(scenario: str = "lead-in", steps: int = 5) -> dict[str, o
             "claim": configuration["claim"],
         },
     )
+
+
+def observed_risk(
+    model: NeuralWorldModel, sequence: StateSequence, count: int
+) -> list[float | None]:
+    """The model's calibrated one-step risk for each of the last `count` windows.
+
+    Window i is scored from the context that ends just before it, so the number
+    is what the model would have said about i without having seen it - the same
+    quantity the forecast carries. That is what lets the monitor draw observed
+    history and the forecast on one continuous probability axis instead of
+    splicing two different measures together.
+    """
+    matrix = sequence.matrix
+    context_steps = model.config.context_steps
+    total = len(matrix)
+    first = max(total - count, 0)
+    scorable = [index for index in range(first, total) if index >= context_steps]
+    scores: dict[int, float] = {}
+    if scorable:
+        contexts = np.stack([matrix[index - context_steps : index] for index in scorable])
+        scaled = model.scaler.transform(contexts).astype(np.float32)
+        model.network.eval()
+        with torch.no_grad():
+            _, _, risk_logits, _ = model.network(torch.from_numpy(scaled), 1)
+        probabilities = torch.sigmoid(risk_logits[:, 0] / model.risk_temperature).cpu().numpy()
+        scores = {
+            index: float(probability)
+            for index, probability in zip(scorable, probabilities, strict=True)
+        }
+    return [scores.get(index) for index in range(first, total)]
 
 
 def build_analysis_payload(
@@ -170,11 +325,14 @@ def build_analysis_payload(
             "drivers": drivers,
         })
 
+    observed_states = result.sequence.states[-OBSERVED_WINDOW:]
+    risk_history = _observed_risk_history(artifact, result.sequence, len(observed_states))
     observed = []
-    for state in result.sequence.states[-24:]:
+    for state, risk in zip(observed_states, risk_history, strict=True):
         values = dict(zip(FEATURE_NAMES, state.values, strict=True))
         observed.append({
             "timestamp": state.timestamp.isoformat(),
+            "risk": risk,
             "flow_count": float(values["flow_count"]),
             "bytes_total": float(values["bytes_total"]),
             "packets_total": float(values["packets_total"]),
@@ -241,6 +399,13 @@ def build_analysis_payload(
         },
         "forecast": forecast,
         "observed": observed,
+        "events": _monitor_events(
+            observed,
+            forecast,
+            threshold=threshold,
+            interval_seconds=interval_seconds,
+            flagged_count=len(flagged_flows),
+        ),
         "latest_features": latest_features,
         "flagged_flows": flagged_flows,
         "feature_coverage": {
@@ -265,6 +430,97 @@ def build_analysis_payload(
         },
         "benchmark": _benchmark_payload(evaluation),
     }
+
+
+
+def _observed_risk_history(
+    artifact: Path, sequence: StateSequence, count: int
+) -> list[float | None]:
+    """`observed_risk` for a payload, degrading to blanks instead of failing.
+
+    An uploaded file can carry fewer windows than the model's context, and a
+    swapped artifact can mismatch the schema. Neither is a reason to refuse the
+    whole analysis - the monitor simply starts its line where scoring becomes
+    possible.
+    """
+    try:
+        model = _load_model(str(artifact))
+        return observed_risk(model, sequence, count)
+    except (ValueError, OSError, KeyError, RuntimeError):
+        return [None] * count
+
+
+
+def _monitor_events(
+    observed: list[dict[str, Any]],
+    forecast: list[dict[str, Any]],
+    *,
+    threshold: float,
+    interval_seconds: float,
+    flagged_count: int,
+) -> list[dict[str, object]]:
+    """The log lines for the window the monitor is currently sitting on.
+
+    One tick of playback produces one batch of these. They are built from the
+    payload's own numbers rather than recomputed, so the log can never disagree
+    with the chart above it. The client keys them by window timestamp, which is
+    what lets it append while streaming and stay stable while paused.
+    """
+    if not observed or not forecast:
+        return []
+    current = observed[-1]
+    previous = observed[-2] if len(observed) > 1 else None
+    timestamp = str(current["timestamp"])
+    events: list[dict[str, object]] = []
+
+    def emit(level: str, code: str, message: str) -> None:
+        events.append({"timestamp": timestamp, "level": level, "code": code, "message": message})
+
+    risk = current.get("risk")
+    if risk is None:
+        emit("info", "WINDOW", "Window ingested; not enough context behind it to score yet.")
+    else:
+        prior = previous.get("risk") if previous else None
+        movement = ""
+        if prior is not None:
+            change = (risk - prior) * 100
+            movement = f" ({change:+.1f} pts)"
+        emit(
+            "warn" if risk >= threshold else "info",
+            "WINDOW",
+            f"State window scored at {risk:.1%} infiltration risk{movement}.",
+        )
+        if prior is not None:
+            if prior < threshold <= risk:
+                emit("alert", "THRESHOLD", f"Monitored risk crossed the calibrated {threshold:.1%} alert line.")
+            elif risk < threshold <= prior:
+                emit("info", "THRESHOLD", f"Monitored risk fell back below the {threshold:.1%} alert line.")
+
+    stage = str(current["actual_stage"])
+    if not stage.startswith("Benign"):
+        emit("warn", "LABEL", f"Reviewed ground-truth label on this window: {stage}.")
+
+    peak = max(forecast, key=lambda step: float(step["infiltration_probability"]))
+    minutes = peak["step"] * interval_seconds / 60.0
+    alerts = sum(1 for step in forecast if step["alert"])
+    emit(
+        "alert" if alerts else "info",
+        "FORECAST",
+        f"Rollout peaks at {float(peak['infiltration_probability']):.1%} at +{minutes:g}m, "
+        f"predicting {peak['predicted_stage']}"
+        + (f"; {alerts} of {len(forecast)} steps above the alert line." if alerts else "; no step reaches the alert line."),
+    )
+
+    drivers = [
+        f"{driver['label']} {'up' if float(driver['attribution']) >= 0 else 'down'}"
+        for driver in peak["drivers"][:3]
+    ]
+    if drivers:
+        emit("info", "DRIVERS", "Strongest attributions: " + ", ".join(drivers) + ".")
+
+    if flagged_count:
+        emit("info", "FLOWS", f"{flagged_count} flows ranked against this window's attributions.")
+    return events
 
 
 def _benchmark_payload(evaluation: dict[str, Any]) -> dict[str, object]:

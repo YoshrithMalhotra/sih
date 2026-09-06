@@ -27,6 +27,8 @@ export interface ForecastStep {
 
 export interface ObservedPoint {
   timestamp: string
+  /** The model's one-step risk for this window, or null before it has enough context. */
+  risk: number | null
   flow_count: number
   bytes_total: number
   packets_total: number
@@ -61,9 +63,29 @@ export interface FlaggedFlow {
   reasons: string[]
 }
 
+export interface MonitorEvent {
+  timestamp: string
+  level: 'info' | 'warn' | 'alert'
+  code: string
+  message: string
+}
+
+export interface LiveCursor {
+  /** The scenario id or session token this timeline is served from. */
+  source_id: string
+  cursor: number
+  start_cursor: number
+  max_cursor: number
+  at_end: boolean
+}
+
 export interface AnalysisPayload {
   schema_version: number
   generated_at: string
+  /** Present only on live-monitor responses. */
+  live?: LiveCursor
+  /** What the model saw at this window, as log lines. */
+  events: MonitorEvent[]
   delivery: {
     mode: 'local' | 'public-demo'
     uploads_enabled: boolean
@@ -146,4 +168,20 @@ export interface Scenario {
   id: string
   label: string
   short_label: string
+}
+
+/**
+ * What the monitor is playing: a bundled replay scenario, or a capture the
+ * operator uploaded and the server parsed into a replayable session.
+ */
+export interface SessionSource {
+  kind: 'session'
+  token: string
+  name: string
+}
+
+export type MonitorSource = { kind: 'scenario'; id: string } | SessionSource
+
+export function sourceKey(source: MonitorSource): string {
+  return source.kind === 'scenario' ? `scenario:${source.id}` : `session:${source.token}`
 }

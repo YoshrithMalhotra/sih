@@ -77,10 +77,42 @@ remote read-only replay. Keep PCAP/CSV analysis on the local console.
 
 The React/TypeScript command center opens with three honest real-traffic replay
 states, then accepts PCAP/PCAPNG, canonical flow telemetry, or state-window CSV.
-It shows the K-step risk timeline, ATT&CK progression, signed feature
+It shows the live forecast monitor, ATT&CK progression, signed feature
 attributions, held-out metrics, attribution-linked flagged flows, and a
 judge-ready plain-language briefing. FastAPI serves the compiled interface and
 bridges it to the local PyTorch model; no cloud service, CDN, or API key is used.
+
+The monitor draws observed history and the K-step forecast on one probability
+axis. Both halves are the same calibrated measure: each past window is scored
+from the context ending just before it, and the forecast rolls the same model
+forward from now. Reviewed attack labels are banded behind the observed line.
+Press **Go live** (or `L`) to play the timeline forward one window at a time, or
+drag the scrubber to any window — every tick is a real inference pass on the
+server, so the horizon is re-predicted as the history grows, and nothing is
+extrapolated in the browser. The **monitor log** underneath records what the
+model read at each window: the scored risk and its movement, alert-line
+crossings, reviewed ground-truth labels, the rollout peak, and the strongest
+feature attributions.
+
+An uploaded capture is a timeline too, not a single snapshot. Extraction runs
+once and the resulting state windows stay in this server's memory as a *replay
+session*, so your own PCAP or CSV can be played and scrubbed exactly like the
+bundled replay. The uploaded file itself is still deleted with the request's
+temporary directory, sessions are capped and evicted least-recently-used, and
+nothing is written to disk or survives a restart.
+
+`?src=` and `?at=` in the address bar name the timeline and window on screen, so
+a particular moment is a link you can send.
+
+Endpoints behind the monitor:
+
+- `GET /api/live/{scenario}?steps=K&cursor=N` — bundled replay; read-only, and
+  stays available in `--public-demo` mode.
+- `GET /api/session/{token}/live?steps=K&cursor=N` — an uploaded capture. Local
+  mode only, since it exists alongside the upload API `--public-demo` removes.
+
+The interface follows the system light/dark preference and the switch in the top
+bar (`T`) overrides it, remembered per browser.
 
 The earlier linear reference can still be trained and forecast with:
 

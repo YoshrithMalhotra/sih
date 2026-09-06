@@ -9,6 +9,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
+import { applyThemePreference, readThemePreference } from './theme'
+
+// Before the first paint, so a viewer who chose the daylight theme never sees
+// the dark console flash past on the way in.
+applyThemePreference(readThemePreference())
 
 const queryClient = new QueryClient({
   defaultOptions: {
